@@ -54,6 +54,7 @@ const checksum = createHash("sha256").update(guiImage).digest("hex");
 await writeFile(`${output}.sha256`, `${checksum}  MemoryFerry.exe\n`, "utf8");
 await writeFile(path.join(releaseDir, "MemoryFerry-CLI.cmd"), `@echo off\r\nstart "" /wait /b "%~dp0MemoryFerry.exe" %*\r\n`, "utf8");
 await copyFile(path.join(root, "LICENSE"), path.join(releaseDir, "LICENSE.txt"));
+await copyFile(path.join(root, "LICENSE-MIT-HISTORY"), path.join(releaseDir, "LICENSE-MIT-HISTORY.txt"));
 const nodeLicenseResponse = await fetch(`https://raw.githubusercontent.com/nodejs/node/v${nodeVersion}/LICENSE`);
 if (!nodeLicenseResponse.ok) throw new Error(`Unable to download the Node.js license: HTTP ${nodeLicenseResponse.status}`);
 await writeFile(path.join(releaseDir, "NODE-LICENSE.txt"), await nodeLicenseResponse.text(), "utf8");

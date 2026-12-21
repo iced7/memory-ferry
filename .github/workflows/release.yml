@@ -36,4 +36,4 @@ jobs:
         run: |
           flags=()
           if [[ "${{ github.ref_name }}" == *-* ]]; then flags+=(--prerelease); fi
-          gh release create "${{ github.ref_name }}" "MemoryFerry-${{ github.ref_name }}-windows-x64.zip" release/MemoryFerry.exe release/MemoryFerry.exe.sha256 memory-ferry-*.tgz --generate-notes "${flags[@]}"
+          gh release create "${{ github.ref_name }}" "MemoryFerry-${{ github.ref_name }}-windows-x64.zip" release/MemoryFerry.exe release/MemoryFerry.exe.sha256 release/LICENSE.txt release/LICENSE-MIT-HISTORY.txt release/NODE-LICENSE.txt release/THIRD_PARTY_NOTICES.txt memory-ferry-*.tgz --generate-notes "${flags[@]}"

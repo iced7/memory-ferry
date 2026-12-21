@@ -1,6 +1,6 @@
 # Memory Ferry setup and verification — USD 150
 
-**A one-time, remote, asynchronous setup service for a developer who wants Codex and Claude Code to use the same local-first memory Vault.** Memory Ferry itself is free, open-source MIT software. This price is for guided installation, migration review, and a written verification record, not for a software license.
+**A one-time, remote, asynchronous setup service for a developer who wants Codex and Claude Code to use the same local-first memory Vault.** This example covers the MIT-licensed v1.1.0 release only. For later versions, check the [project license](../LICENSE). This price is for guided installation, migration review, and a written verification record, not for a software license.
 
 ## Fixed scope
 

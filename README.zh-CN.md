@@ -2,13 +2,15 @@
 
 一个低成本、local-first 的跨 Agent 长期记忆与 Skill 复用工具。把 Vault 放在 iCloud Drive、OneDrive、Dropbox、Syncthing 或 NAS 同步目录中，Codex、Claude Code、Cursor、OpenCode、DeepSeek Harness、Gemini CLI、GitHub Copilot CLI 和 MiniMax Code 就能读写同一份记忆。
 
-当前版本：`1.1.0`。**可选记忆加密，默认保持现有明文用法。密钥须单独备份；Skill 和元数据仍可读。** [加密与迁移指南](docs/ENCRYPTION.md)
+**2.0.0 预览版拟改用 [MITNC-1.0](LICENSE)。** 如需沿用 MIT，请固定安装 `memory-ferry@1.1.0`，不要跟随 `latest` 更新。
+
+**可选记忆加密，默认保持现有明文用法。密钥须单独备份；Skill 和元数据仍可读。** [加密与迁移指南](docs/ENCRYPTION.md)
 
 [English README](README.md) · [English user guide](docs/User-Guide.md)
 
 第一次使用建议先阅读：[《Memory Ferry · 记忆摆渡 用户说明与使用手册》](docs/用户使用手册.md)。手册包含完整安装、跨电脑部署、各 Agent 接入、Skill 复用、命令参考、数据安全和故障排查。
 
-## 1.1 正式版
+## 主要功能
 
 - 本机多进程写入锁、修改版本检查、跨设备并发分支提醒。
 - 控制台可搜索、编辑、删除记忆，查看版本历史并恢复。
@@ -50,7 +52,7 @@ memory-ferry --version
 npm uninstall -g memory-ferry
 ```
 
-在每台设备执行相同的安装命令即可更新，也适用于原先从 `.tgz` 安装的设备。更新后重启正在运行的控制台和 Agent 的 MCP 连接。已有 Vault 和本机配置会保留，无需重新初始化。需要固定版本可用 `memory-ferry@1.1.0`；若镜像源尚未同步，在命令后加 `--registry=https://registry.npmjs.org/`。也可继续使用 [GitHub 正式版安装包](https://github.com/iced7/memory-ferry/releases/download/v1.1.0/memory-ferry-1.1.0.tgz)。
+在每台设备执行相同的安装命令即可更新，也适用于原先从 `.tgz` 安装的设备。更新后重启正在运行的控制台和 Agent 的 MCP 连接。已有 Vault 和本机配置会保留，无需重新初始化。需要固定在最后一个 MIT 版本可用 `memory-ferry@1.1.0`；若镜像源尚未同步，在命令后加 `--registry=https://registry.npmjs.org/`。也可继续使用 [GitHub 上的 1.1.0 MIT 安装包](https://github.com/iced7/memory-ferry/releases/download/v1.1.0/memory-ferry-1.1.0.tgz)。
 
 单文件 Windows EXE 需要下载新版并替换原文件；npm 命令更新的是 Node.js 安装方式。
 
@@ -60,12 +62,12 @@ npm uninstall -g memory-ferry
 
 Windows x64 用户可以直接使用 `release/MemoryFerry.exe`，目标电脑不需要安装 Node.js 或 npm。
 
-建议先把 EXE 放到不会移动的固定位置，例如：
+请在解压后的 Windows 发行包目录中执行以下命令，将程序、命令行脚本和许可声明一起放到固定位置。
 
 ```powershell
 $folder = "$env:LOCALAPPDATA\MemoryFerry"
 New-Item -ItemType Directory -Force $folder
-Copy-Item .\MemoryFerry.exe "$folder\MemoryFerry.exe"
+Copy-Item .\MemoryFerry.exe, .\MemoryFerry-CLI.cmd, .\*.txt, .\*.sha256 -Destination $folder
 Set-Location $folder
 .\MemoryFerry-CLI.cmd --version
 ```
@@ -265,6 +267,14 @@ npm run build:exe:win
 
 本机测试覆盖中文检索、CRUD、删除墓碑、并发写入、Skill 同步、八种 Agent 的隔离配置安装/卸载，以及 MCP 客户端端到端调用。Windows CI 还会运行生成的 EXE，验证版本、记忆读写和控制台健康检查。
 
-## License
+## 许可证
 
-MIT
+Memory Ferry 拟从 2.0.0 起采用 [MIT + NO CLAUDE（MITNC-1.0）](LICENSE)，源码公开，使用和分发受许可条款约束。许可证取自[上游固定版本](https://github.com/the-shop/mitnc/blob/c60939f0d38bcd3368c16680de33d2cf96adb87a/LICENSE)，仅替换版权行。
+
+独立用户可按条款使用、修改、分发和销售软件，也可为自己与 Anthropic 无关的用途选择工具，包括 Claude Code。第 2 条排除了 Anthropic 及条款定义的相关主体。再分发和衍生作品须保留相关声明及排除条款，不得明知对方属于被排除主体仍向其提供作品。具体范围请参阅第 2(c) 条。
+
+[1.1.0 及以前版本](https://github.com/iced7/memory-ferry/blob/9078d4c8aabeeb14698dc5ed5969689632b9e00d/LICENSE)已经授予的 MIT 权利继续保留，详见[历史许可声明](LICENSE-MIT-HISTORY)。Node.js 和第三方依赖沿用各自许可证。用户的记忆和自有 Skill 不会因本次变更而改换授权。
+
+### 为什么选择 MITNC
+
+我们希望每个人都能掌控自己的 AI 记忆，也支持独立研究者平等使用 AI 研究工具。Anthropic 在 [12 月 18 日的公告](https://www.anthropic.com/news/expanding-safeguards-ai-research)中宣布，下一代 Opus 将限制大语言模型预训练研究。我们以此次换证表达对这类限制的反对。许可证本身无法从技术上阻止复制或训练。

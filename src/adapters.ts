@@ -343,7 +343,7 @@ const adapters: Adapter[] = [
         value.version = VERSION;
         value.description = "Shared local-first long-term memory and reusable Skills for AI agents.";
         value.author = { name: PRODUCT_NAME };
-        value.license = "MIT";
+        value.license = "LicenseRef-MITNC-1.0";
         value.keywords = ["memory", "mcp", "skills", "local-first"];
       });
       const launch = minimaxLaunch(context);

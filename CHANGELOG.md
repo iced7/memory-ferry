@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0 - Unreleased
+
+- **License change.** Starting with this proposed release, Memory Ferry uses [MITNC-1.0](LICENSE), a source-available license with exclusions and redistribution conditions. Review it before upgrading. Version 1.1.0 remains available under MIT. Earlier grants and third-party terms are preserved in their respective notices.
+- Update npm and MiniMax plugin license metadata. Include [historical MIT notices](LICENSE-MIT-HISTORY) in npm and Windows distributions. Vault formats and agent support are unchanged.
+- Refresh the locked versions of `cross-spawn` and `@hono/node-server` to resolve production audit findings. Update the Windows packaging toolchain and semver in the development lockfile.
+
 ## 1.1.0 - 2026-11-02
 
 - Add opt-in AES-256-GCM encryption for memories/history, local event caches, and embedding indexes. Default Vaults retain the v1 plaintext format.

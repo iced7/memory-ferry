@@ -32,6 +32,8 @@ test("installs and removes all agent configurations in an isolated home", async 
   assert.ok(gemini.mcpServers["memory-ferry"]);
   const copilot = JSON.parse(await readFile(path.join(homeDir, ".copilot", "mcp-config.json"), "utf8"));
   assert.ok(copilot.mcpServers["memory-ferry"]);
+  const plugin = JSON.parse(await readFile(path.join(homeDir, ".minimax", "plugins", "memory-ferry", "plugin.json"), "utf8"));
+  assert.equal(plugin.license, "LicenseRef-MITNC-1.0");
   const minimax = JSON.parse(await readFile(path.join(homeDir, ".minimax", "plugins", "memory-ferry", "mcp.json"), "utf8"));
   assert.equal(minimax.$schema, "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json");
   assert.equal(minimax.mcpServers["memory-ferry"].type, "stdio");

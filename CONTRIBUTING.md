@@ -4,6 +4,12 @@ Thank you for helping improve Memory Ferry. Issues and pull requests may be writ
 
 感谢你改进 Memory Ferry。Issue 和 Pull Request 均可使用中文或英文。
 
+## Contribution terms / 贡献条款
+
+Please submit only work you have the right to contribute under the [project license](LICENSE). Identify third-party material and preserve all applicable notices.
+
+请只提交你有权按[项目许可证](LICENSE)贡献的内容。请标明第三方材料的来源并保留适用的许可和版权声明。
+
 ## Development / 开发
 
 Requirements: Node.js 20, 22, or 24 and npm.

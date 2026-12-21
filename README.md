@@ -4,11 +4,13 @@
 
 [中文说明](README.zh-CN.md) · [English user guide](docs/User-Guide.md) · [中文使用手册](docs/用户使用手册.md)
 
-Need help setting up two agents and checking the result? See the [fixed-scope deployment service](docs/DEPLOYMENT-SERVICE.md) (USD 150). The software itself remains free under the MIT license.
+Need help setting up two agents and checking the result? See the [fixed-scope deployment service](docs/DEPLOYMENT-SERVICE.md) (USD 150). See the [license terms](#license) before upgrading.
 
-> Version `1.1.0` offers optional memory encryption; existing plaintext behavior remains the default. Keys require separate backup. Skills and metadata remain visible. See [encryption setup and limits](docs/ENCRYPTION.md).
+> **2.0.0 preview · license change.** This source tree uses [MITNC-1.0](LICENSE). The last MIT release is [v1.1.0](https://github.com/iced7/memory-ferry/releases/tag/v1.1.0). To stay on MIT, install `memory-ferry@1.1.0` instead of following `latest`.
+>
+> Memory Ferry offers optional memory encryption; existing plaintext behavior remains the default. Keys require separate backup. Skills and metadata remain visible. See [encryption setup and limits](docs/ENCRYPTION.md).
 
-## Stable 1.1
+## Features
 
 - Process-safe local writes, revision checks, and visible concurrent-device branches.
 - Dashboard memory search, editing, deletion, version history, and restore.
@@ -67,7 +69,7 @@ To uninstall the program:
 npm uninstall -g memory-ferry
 ```
 
-Restart any running dashboard and Agent MCP connections after updating. Existing Vaults and local configuration are retained; do not initialize a new Vault just to upgrade. Use `memory-ferry@1.1.0` to pin this release. If a registry mirror is stale, append `--registry=https://registry.npmjs.org/` to the install command. The [GitHub release tarball](https://github.com/iced7/memory-ferry/releases/download/v1.1.0/memory-ferry-1.1.0.tgz) remains an alternative.
+Restart any running dashboard and Agent MCP connections after updating. Existing Vaults and local configuration are retained; do not initialize a new Vault just to upgrade. Use `memory-ferry@1.1.0` to pin the last MIT release. If a registry mirror is stale, append `--registry=https://registry.npmjs.org/` to the install command. The [v1.1.0 MIT tarball](https://github.com/iced7/memory-ferry/releases/download/v1.1.0/memory-ferry-1.1.0.tgz) remains an alternative.
 
 The standalone Windows EXE is updated by replacing it with the file from the new GitHub release; npm updates only the Node.js installation.
 
@@ -86,7 +88,7 @@ For product-specific behavior, add an optional `memory-ferry.yaml` manifest and 
 
 ## Windows portable app
 
-The Windows x64 release is a portable `MemoryFerry.exe`: no installer and no separate Node.js installation are required. Put the EXE in a permanent folder and double-click it. It starts without a console window and opens the local dashboard. Use the bundled `MemoryFerry-CLI.cmd` when you need command-line output.
+The Windows x64 release is a portable `MemoryFerry.exe`: no installer and no separate Node.js installation are required. Extract the Windows ZIP to a permanent folder, keep the license and third-party notices with the EXE, then double-click it. It starts without a console window and opens the local dashboard. Use the bundled `MemoryFerry-CLI.cmd` when you need command-line output.
 
 The Windows executable is not commercially code-signed, so Windows may show an unknown-publisher warning. Verify the included SHA-256 file and keep SmartScreen enabled.
 
@@ -130,4 +132,12 @@ Windows releases are built and smoke-tested in GitHub Actions. See [CONTRIBUTING
 
 ## License
 
-MIT. Standalone releases also include Node.js and third-party license notices.
+Memory Ferry 2.0.0 is the first proposed release under [MIT + NO CLAUDE (MITNC-1.0)](LICENSE). It is source-available. The [upstream text](https://github.com/the-shop/mitnc/blob/c60939f0d38bcd3368c16680de33d2cf96adb87a/LICENSE) is reproduced with the Memory Ferry copyright line.
+
+Independent users can use, modify, distribute and sell the software under those terms, including using their chosen tools for their own non-Anthropic purposes. Section 2 excludes Anthropic and the parties it defines. Keep the notices and exclusion with redistributed copies and derivatives. Section 2(c) covers independent use and prohibits knowingly providing the work to an excluded party.
+
+Earlier MIT grants remain in place, including for [v1.1.0](https://github.com/iced7/memory-ferry/blob/9078d4c8aabeeb14698dc5ed5969689632b9e00d/LICENSE). See [historical notices](LICENSE-MIT-HISTORY). Dependencies and Node.js keep their own licenses. This change does not relicense your Vault contents.
+
+### Why MITNC?
+
+We built Memory Ferry to give people control over their own AI memory. We support independent AI research and oppose unequal access to research tools. [Anthropic’s December 18 announcement](https://www.anthropic.com/news/expanding-safeguards-ai-research) about restricting LLM pretraining research on its next Opus model prompted this change. The license expresses that position. It cannot by itself prevent copying or training.

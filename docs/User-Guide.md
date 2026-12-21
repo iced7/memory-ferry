@@ -1,6 +1,6 @@
 # Memory Ferry User Guide
 
-This guide applies to `1.1.0`. See [1.0 release notes](RELEASE-1.0.md) for memory management, doctor, history, restore, and project-aware recall. Optional encrypted Vault setup, key import, and migration are covered in the [encryption guide](ENCRYPTION.md). Default plaintext use is unchanged. For Chinese, see [用户使用手册](用户使用手册.md).
+This guide covers the 2.0.0 preview. Review [MITNC-1.0](../LICENSE) before upgrading. The published MIT release is 1.1.0. See [1.0 release notes](RELEASE-1.0.md) for memory management, doctor, history, restore, and project-aware recall. Optional encrypted Vault setup, key import, and migration are covered in the [encryption guide](ENCRYPTION.md). Default plaintext use is unchanged. For Chinese, see [用户使用手册](用户使用手册.md).
 
 ## 1. What Memory Ferry does
 
@@ -23,7 +23,7 @@ Do not configure two sync providers to mirror the same Vault continuously. Use t
 
 ### Portable Windows x64
 
-Copy the release folder to a permanent location and double-click `MemoryFerry.exe`. It needs no installer or separate Node.js runtime. The dashboard opens in your browser and the process remains in the background until you select **Exit**. Use `MemoryFerry-CLI.cmd` for terminal commands.
+Keep the license and notice files with the executable. Copy the release folder to a permanent location and double-click `MemoryFerry.exe`. It needs no installer or separate Node.js runtime. The dashboard opens in your browser and the process remains in the background until you select **Exit**. Use `MemoryFerry-CLI.cmd` for terminal commands.
 
 ### Node.js installation on macOS, Windows, or Linux
 
@@ -32,7 +32,7 @@ npm install -g memory-ferry@latest
 memory-ferry --version
 ```
 
-Requires Node.js 20 or newer. Installation from the public registry does not require an npm account. Run the same command on each device to update, then restart its running dashboard and Agent MCP connections. Existing Vaults and local configuration are retained. To pin this release use `memory-ferry@1.1.0`; if a registry mirror is stale, add `--registry=https://registry.npmjs.org/`. Portable Windows EXE installations are updated separately from the [GitHub release](https://github.com/iced7/memory-ferry/releases/latest).
+Requires Node.js 20 or newer. Installation from the public registry does not require an npm account. Run the same command on each device to update, then restart its running dashboard and Agent MCP connections. Existing Vaults and local configuration are retained. To stay on the last MIT release use `memory-ferry@1.1.0`; if a registry mirror is stale, add `--registry=https://registry.npmjs.org/`. Portable Windows EXE installations are updated separately from the [GitHub release](https://github.com/iced7/memory-ferry/releases/latest).
 
 For a source checkout:
 

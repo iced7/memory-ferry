@@ -1,5 +1,11 @@
 # Release checklist
 
+## License review for 2.0.0
+
+- Confirm the rights to relicense project contributions, including the original Agent Vault Sync baseline. Keep third-party notices. Check [LICENSE](../LICENSE) against [MITNC-1.0](https://github.com/the-shop/mitnc/blob/c60939f0d38bcd3368c16680de33d2cf96adb87a/LICENSE) with only the project copyright substituted.
+- Before tagging, replace preview wording with the actual release date and announce the change in the release notes. Link the [MIT history](../LICENSE-MIT-HISTORY) and explain how to pin 1.1.0. Keep existing tags and releases.
+- Inspect the packed npm archive for both license files. Check the Windows ZIP and release attachments for the license, MIT history, Node.js license and third-party notices. Distribute the executable with its notices.
+
 ## npm publication and cross-device updates
 
 - Verify the publishing account with `npm whoami --registry=https://registry.npmjs.org/`; use `npm login --auth-type=web` if the session expired. Complete the registry's requested authentication; never disable 2FA to publish.
