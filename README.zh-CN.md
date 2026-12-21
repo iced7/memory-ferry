@@ -2,7 +2,7 @@
 
 一个低成本、local-first 的跨 Agent 长期记忆与 Skill 复用工具。把 Vault 放在 iCloud Drive、OneDrive、Dropbox、Syncthing 或 NAS 同步目录中，Codex、Claude Code、Cursor、OpenCode、DeepSeek Harness、Gemini CLI、GitHub Copilot CLI 和 MiniMax Code 就能读写同一份记忆。
 
-**2.0.0 预览版拟改用 [MITNC-1.0](LICENSE)。** 如需沿用 MIT，请固定安装 `memory-ferry@1.1.0`，不要跟随 `latest` 更新。
+**自 2026 年 12 月 21 日发布的 2.0.0 起，Memory Ferry 采用 [MITNC-1.0](LICENSE)。** 如需沿用 MIT，请固定安装 `memory-ferry@1.1.0`，不要跟随 `latest` 更新。
 
 **可选记忆加密，默认保持现有明文用法。密钥须单独备份；Skill 和元数据仍可读。** [加密与迁移指南](docs/ENCRYPTION.md)
 
@@ -271,7 +271,7 @@ npm run build:exe:win
 
 ## 许可证
 
-Memory Ferry 拟从 2.0.0 起采用 [MIT + NO CLAUDE（MITNC-1.0）](LICENSE)，源码公开，使用和分发受许可条款约束。许可证取自[上游固定版本](https://github.com/the-shop/mitnc/blob/c60939f0d38bcd3368c16680de33d2cf96adb87a/LICENSE)，仅替换版权行。
+Memory Ferry 从 2.0.0 起采用 [MIT + NO CLAUDE（MITNC-1.0）](LICENSE)，源码公开，使用和分发受许可条款约束。许可证取自[上游固定版本](https://github.com/the-shop/mitnc/blob/c60939f0d38bcd3368c16680de33d2cf96adb87a/LICENSE)，仅替换版权行。
 
 独立用户可按条款使用、修改、分发和销售软件，也可为自己与 Anthropic 无关的用途选择工具，包括 Claude Code。第 2 条排除了 Anthropic 及条款定义的相关主体。再分发和衍生作品须保留相关声明及排除条款，不得明知对方属于被排除主体仍向其提供作品。具体范围请参阅第 2(c) 条。
 

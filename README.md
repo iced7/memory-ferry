@@ -6,7 +6,7 @@
 
 Need help setting up two agents and checking the result? See the [fixed-scope deployment service](docs/DEPLOYMENT-SERVICE.md) (USD 150). See the [license terms](#license) before upgrading.
 
-> **2.0.0 preview · license change.** This source tree uses [MITNC-1.0](LICENSE). The last MIT release is [v1.1.0](https://github.com/iced7/memory-ferry/releases/tag/v1.1.0). To stay on MIT, install `memory-ferry@1.1.0` instead of following `latest`.
+> **2.0.0 · License change effective 2026-12-21.** This source tree uses [MITNC-1.0](LICENSE). The last MIT release is [v1.1.0](https://github.com/iced7/memory-ferry/releases/tag/v1.1.0). To stay on MIT, install `memory-ferry@1.1.0` instead of following `latest`.
 >
 > Memory Ferry offers optional memory encryption; existing plaintext behavior remains the default. Keys require separate backup. Skills and metadata remain visible. See [encryption setup and limits](docs/ENCRYPTION.md).
 
@@ -134,7 +134,7 @@ Windows releases are built and smoke-tested in GitHub Actions. See [CONTRIBUTING
 
 ## License
 
-Memory Ferry 2.0.0 is the first proposed release under [MIT + NO CLAUDE (MITNC-1.0)](LICENSE). It is source-available. The [upstream text](https://github.com/the-shop/mitnc/blob/c60939f0d38bcd3368c16680de33d2cf96adb87a/LICENSE) is reproduced with the Memory Ferry copyright line.
+Memory Ferry 2.0.0 is the first release under [MIT + NO CLAUDE (MITNC-1.0)](LICENSE). It is source-available. The [upstream text](https://github.com/the-shop/mitnc/blob/c60939f0d38bcd3368c16680de33d2cf96adb87a/LICENSE) is reproduced with the Memory Ferry copyright line.
 
 Independent users can use, modify, distribute and sell the software under those terms, including using their chosen tools for their own non-Anthropic purposes. Section 2 excludes Anthropic and the parties it defines. Keep the notices and exclusion with redistributed copies and derivatives. Section 2(c) covers independent use and prohibits knowingly providing the work to an excluded party.
 

@@ -1,6 +1,6 @@
 # Memory Ferry User Guide
 
-This guide covers the 2.0.0 preview. Review [MITNC-1.0](../LICENSE) before upgrading. The published MIT release is 1.1.0. See [1.0 release notes](RELEASE-1.0.md) for memory management, doctor, history, restore, and project-aware recall. Optional encrypted Vault setup, key import, and migration are covered in the [encryption guide](ENCRYPTION.md). Default plaintext use is unchanged. For Chinese, see [用户使用手册](用户使用手册.md).
+This guide covers Memory Ferry 2.0.0, released on 2026-12-21. Review [MITNC-1.0](../LICENSE) before upgrading. The last MIT release is 1.1.0. See [1.0 release notes](RELEASE-1.0.md) for memory management, doctor, history, restore, and project-aware recall. Optional encrypted Vault setup, key import, and migration are covered in the [encryption guide](ENCRYPTION.md). Default plaintext use is unchanged. For Chinese, see [用户使用手册](用户使用手册.md).
 
 ## 1. What Memory Ferry does
 
