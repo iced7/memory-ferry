@@ -14,7 +14,12 @@ test("installs and removes all agent configurations in an isolated home", async 
   const skillTargets = skillSyncTargets(context, ["codex", "opencode", "deepseek-harness"]);
   assert.deepEqual(skillTargets.find((target) => target.destination === path.join(homeDir, ".agents", "skills"))?.agentIds, ["codex", "deepseek-harness", "opencode"]);
   assert.equal(skillTargets.filter((target) => target.destination === path.join(homeDir, ".agents", "skills")).length, 1);
-  const installed = await installAgents(context, ["all"]);
+  for (const ids of [undefined, [], ["all"], ["claude"], ["codex", "claude"]]) {
+    await assert.rejects(installAgents(context, ids), /requires confirmation/);
+  }
+  await assert.rejects(readFile(path.join(homeDir, ".claude.json")), { code: "ENOENT" });
+  await assert.rejects(readFile(path.join(homeDir, ".codex", "config.toml")), { code: "ENOENT" });
+  const installed = await installAgents(context, ["all"], { claudeConfirmed: true });
   assert.equal(installed.length, 8);
   assert.ok(installed.every((result) => result.changed));
 
@@ -116,7 +121,7 @@ test("reconnect migrates legacy managed agent configuration to Memory Ferry", as
   const before = await detectAgents(context);
   assert.equal(before.find((agent) => agent.id === "claude")?.connected, true);
   assert.equal(before.find((agent) => agent.id === "claude")?.launchCurrent, false);
-  await installAgents(context, ["claude", "codex"]);
+  await installAgents(context, ["claude", "codex"], { claudeConfirmed: true });
   const claude = JSON.parse(await readFile(path.join(homeDir, ".claude.json"), "utf8"));
   assert.equal(claude.mcpServers["agent-vault"], undefined);
   assert.equal(claude.mcpServers["memory-ferry"].command, process.execPath);

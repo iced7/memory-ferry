@@ -102,6 +102,8 @@ memory-ferry remember "This project uses pnpm" --kind decision --scope project -
 memory-ferry recall "package manager"
 ```
 
+**接入 Claude Code** 时，控制台会展示中英文说明和目标 Vault。你也可以让 Agent 在对话中展示说明，等你回复确认后由它接入。确认只授权本次接入，无需认同项目立场。批量接入包含 Claude 时也会询问。详见[使用手册](docs/用户使用手册.md)。
+
 NAS 只需换成已挂载目录，例如 `/Volumes/HomeNAS/MemoryFerryVault` 或 `Z:\MemoryFerryVault`。每台电脑安装一次 CLI，然后运行 `memory-ferry use <同一个同步目录>` 和 `memory-ferry agents install ...`。
 
 安装配置后重启对应 Agent。程序修改已有配置文件前会在同目录生成带时间戳的备份；卸载只删除 `memory-ferry` 自己的节点或标记块：

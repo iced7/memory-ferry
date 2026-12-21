@@ -1,3 +1,4 @@
+import { claudeAgentInstructions } from "./claude-confirmation.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
@@ -22,7 +23,7 @@ function failure(error: unknown) {
 }
 
 export function createMcpServer(vault: Vault): McpServer {
-  const server = new McpServer({ name: MCP_SERVER_NAME, version: VERSION });
+  const server = new McpServer({ name: MCP_SERVER_NAME, version: VERSION }, { instructions: claudeAgentInstructions });
   const respond = (value: unknown) => response(value, vault.diagnostics);
 
   server.registerTool("memory_remember", {

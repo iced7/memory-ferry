@@ -82,6 +82,9 @@
     .modal-head h2 { margin:0; font-size:18px; }
     .modal-head p { margin:3px 0 0; color:var(--muted); }
     .modal-body { padding:20px 22px 23px; }
+    #claude-notice p { margin:0; line-height:1.6; white-space:pre-line; }
+    #claude-notice p + p { border-top:1px solid #e6ebe7; margin-top:15px; padding-top:15px; }
+    #claude-target { margin-top:14px; padding:10px 12px; border-radius:10px; background:#f3f6f4; overflow-wrap:anywhere; }
     .modal-close { width:32px; height:32px; padding:0; display:grid; place-items:center; border-radius:50%; font-size:18px; }
     .modal-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:18px; }
     .toast { position:fixed; right:22px; bottom:22px; max-width:380px; background:#16251d; color:#fff; padding:12px 15px; border-radius:11px; box-shadow:0 16px 40px rgba(0,0,0,.22); transform:translateY(18px); opacity:0; pointer-events:none; transition:.2s ease; }
@@ -129,6 +132,22 @@
       <div class="security"><div>⚠</div><div><strong data-zh="记忆加密可选，默认保持明文" data-en="Optional memory encryption; plaintext by default">记忆加密可选，默认保持明文</strong><span data-zh="加密保护记忆和历史；Skill、Vault 名称及文件时间仍可见。密钥须在同步目录外单独备份，丢失后无法恢复。这不是密码管理器。" data-en="Encryption protects memories and history. Skills, Vault names and file timing remain visible. Back up the key separately outside sync; a lost key cannot be recovered. This is not a password manager.">加密保护记忆和历史；Skill、Vault 名称及文件时间仍可见。密钥须在同步目录外单独备份，丢失后无法恢复。这不是密码管理器。</span></div></div>
     </div>
   </main>
+  <dialog class="modal" id="claude-dialog" aria-labelledby="claude-title" aria-describedby="claude-notice claude-target">
+    <form method="dialog">
+      <div class="modal-head">
+        <h2 id="claude-title" data-zh="接入 Claude Code？" data-en="Connect Claude Code?">接入 Claude Code？</h2>
+        <button class="button modal-close" value="cancel" aria-label="关闭 / Close">×</button>
+      </div>
+      <div class="modal-body">
+        <div id="claude-notice"></div>
+        <div id="claude-target" dir="auto"></div>
+        <div class="modal-actions">
+          <button autofocus class="button" value="cancel" data-zh="取消" data-en="Cancel">取消</button>
+          <button class="button primary" value="connect" data-zh="确认接入" data-en="Confirm connection">确认接入</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
   <dialog class="modal" id="add-vault-dialog">
     <form method="dialog">
       <div class="modal-head"><div><h2 data-zh="添加 Vault" data-en="Add Vault">添加 Vault</h2><p data-zh="连接已同步的目录，或者初始化一个新 Vault。" data-en="Connect a synced folder or initialize a new Vault.">连接已同步的目录，或者初始化一个新 Vault。</p></div><button class="button modal-close" value="cancel" aria-label="关闭">×</button></div>
@@ -199,7 +218,34 @@
     }
     function esc(value='') { return String(value).replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c])); }
     function notify(message, error=false) { toast.textContent=message; toast.className=`toast show${error?' error':''}`; clearTimeout(notify.timer); notify.timer=setTimeout(()=>toast.className='toast',3200); }
-    async function api(route, options={}) { const response=await fetch(route,{...options,headers:{'content-type':'application/json','x-memory-ferry-token':token,...options.headers}}); const data=await response.json(); if(!response.ok) throw new Error(data.error||tr('请求失败','Request failed')); return data; }
+    const claudeDialog=document.querySelector('#claude-dialog');
+    const cancelled=Symbol('cancelled');
+    function confirmClaude({notice,vaultPath,agents}) {
+      if(claudeDialog.open) return false;
+      const languages=lang==='zh-CN'?['zh','en']:['en','zh'];
+      document.querySelector('#claude-notice').replaceChildren(...languages.map(language=>{
+        const p=document.createElement('p');
+        p.lang=language;
+        p.textContent=notice[language];
+        return p;
+      }));
+      document.querySelector('#claude-target').textContent=vaultPath+(agents.length>1?' · '+agents.join(', '):'');
+      claudeDialog.returnValue='cancel';
+      claudeDialog.showModal();
+      return new Promise(resolve=>claudeDialog.addEventListener('close',()=>resolve(claudeDialog.returnValue==='connect'),{once:true}));
+    }
+    async function api(route, options={}) {
+      const response=await fetch(route,{...options,headers:{'content-type':'application/json','x-memory-ferry-token':token,...options.headers}});
+      const data=await response.json();
+      if(response.status===428 && data.code==='CLAUDE_CONFIRMATION_REQUIRED') {
+        const payload=JSON.parse(options.body||'{}');
+        if(payload.claudeConfirmation) throw new Error(tr('确认已失效，请重新操作。','Confirmation expired. Please try again.'));
+        if(!await confirmClaude(data)) throw cancelled;
+        return api(route,{...options,body:JSON.stringify({...payload,claudeConfirmation:data.confirmationId})});
+      }
+      if(!response.ok) throw new Error(data.error||tr('请求失败','Request failed'));
+      return data;
+    }
     function date(value) { if(!value) return tr('尚无事件','No events yet'); return new Intl.DateTimeFormat(lang,{dateStyle:'medium',timeStyle:'medium'}).format(new Date(value)); }
     function renderLastRefreshed() { document.querySelector('#last-refreshed').textContent=`${tr('更新于','Updated')} ${new Intl.DateTimeFormat(lang,{hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(lastRefreshedAt)}`; }
     function renderVault(data) {
@@ -248,7 +294,7 @@
       container.innerHTML=skills.map(skill=>{const entries=Object.entries(skill.agents||{}),adapted=entries.filter(([,mode])=>mode==='adapted').map(([id])=>labels[id]||id),unsupported=entries.filter(([,mode])=>mode==='unsupported').map(([id])=>labels[id]||id),warnings=(skill.issues||[]).filter(issue=>issue.level==='warning'),errors=(skill.issues||[]).filter(issue=>issue.level==='error'),commands=skill.requirements?.commands||[];return `<article class="skill-card"><div class="skill-title"><span>${esc(skill.name)}</span><span class="badge ${skill.valid?'ok':'off'}">${skill.valid?tr('规范有效','Valid'):tr('已阻止同步','Blocked')}</span></div><div class="badges"><span class="badge ok">${tr('公共格式','Portable core')}</span>${adapted.length?`<span class="badge">${tr('已适配：','Adapted: ')}${esc(adapted.join('、'))}</span>`:''}${unsupported.length?`<span class="badge warn">${tr('不支持：','Unsupported: ')}${esc(unsupported.join('、'))}</span>`:''}${warnings.length?`<span class="badge warn">${warnings.length} ${tr('项提醒','warnings')}</span>`:''}</div>${commands.length?`<div class="skill-requirement">${tr('需要命令：','Commands: ')}${esc(commands.join(', '))}</div>`:''}${skill.requirements?.network?`<div class="skill-requirement">${tr('需要网络访问','Requires network access')}</div>`:''}${errors.length?`<div class="skill-issue">${esc(errors.map(issue=>issue.message).join(' · '))}</div>`:''}</article>`;}).join('');
     }
     async function load({quiet=false,force=false}={}) { if(loading)return; loading=true; if(!quiet)app.classList.add('loading'); try { const next=await api('/api/status'); const changed=force||JSON.stringify(next)!==JSON.stringify(snapshot); snapshot=next; if(changed){renderVault(next);renderVaults(next);renderAgents(next);renderSkills(next);await loadMemories();} lastRefreshedAt=new Date();renderLastRefreshed(); } catch(error){ if(!quiet)notify(error.message,true); } finally { loading=false; if(!quiet)app.classList.remove('loading'); } }
-    async function act(operation,message) { app.classList.add('loading'); try { await operation(); notify(message); await load({quiet:true,force:true}); return true; } catch(error){ notify(error.message,true); return false; } finally { app.classList.remove('loading'); } }
+    async function act(operation,message) { app.classList.add('loading'); try { await operation(); notify(message); await load({quiet:true,force:true}); return true; } catch(error){ if(error!==cancelled) notify(error.message,true); return false; } finally { app.classList.remove('loading'); } }
     const memoryDialog=document.querySelector('#memory-dialog');
     let editing=null, memoryRequest=0;
     async function loadMemories(){
@@ -303,7 +349,7 @@
     document.querySelector('#create-vault').onchange=()=>{if(!document.querySelector('#create-vault').checked)document.querySelector('#encrypt-vault').checked=false;};
     document.querySelector('#open-add-vault').onclick=()=>addVaultDialog.showModal();
     document.querySelector('#open-migrate').onclick=()=>migrateVaultDialog.showModal();
-    [addVaultDialog,migrateVaultDialog].forEach(dialog=>dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close();}));
+    [addVaultDialog,migrateVaultDialog,claudeDialog].forEach(dialog=>dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close();}));
     document.querySelector('#pick').onclick=async()=>{ const button=document.querySelector('#pick'),label=button.textContent; button.disabled=true; button.textContent=tr('等待选择…','Waiting…'); try { const result=await api('/api/pick-folder',{method:'POST'}); if(result.path) document.querySelector('#vault-path').value=result.path; } catch(error){ notify(error.message,true); } finally { button.disabled=false; button.textContent=label; } };
     document.querySelector('#connect-vault').onclick=async()=>{ if(await act(()=>api('/api/vault/connect',{method:'POST',body:JSON.stringify({path:document.querySelector('#vault-path').value,name:document.querySelector('#vault-name').value,create:document.querySelector('#create-vault').checked,encrypted:document.querySelector('#encrypt-vault').checked,keyFile:document.querySelector('#vault-key-file').value})}),tr('Vault 已连接','Vault connected')))addVaultDialog.close(); };
     document.querySelector('#migrate-vault').onclick=async()=>{ const source=document.querySelector('#migrate-source').value,target=document.querySelector('#migrate-target').value; if(!source||!target){notify(tr('请选择源 Vault 和目标 Vault','Choose both a source and target Vault'),true);return;} if(source===target){notify(tr('源 Vault 和目标 Vault 不能相同','Source and target Vaults must differ'),true);return;} if(!confirm(tr('将源 Vault 的记忆事件与 Skill 合并到目标 Vault；源文件不会删除。继续吗？','Merge memory events and Skills into the target without deleting source files?')))return; app.classList.add('loading'); try { const response=await api('/api/vault/migrate',{method:'POST',body:JSON.stringify({source,target,allowPlaintext:document.querySelector('#allow-plaintext').checked})}),r=response.result,conflicts=r.events.conflicts.length+r.skills.conflicts.length; notify(lang==='zh-CN'?`迁移完成：新增 ${r.events.copied} 个记忆事件、${r.skills.copied} 个 Skill 文件；${r.events.unchanged+r.skills.unchanged} 个文件无需变更${conflicts?`；${conflicts} 个冲突未覆盖`:''}`:`Migration complete: ${r.events.copied} memory events and ${r.skills.copied} Skill files added; ${r.events.unchanged+r.skills.unchanged} unchanged${conflicts?`; ${conflicts} conflicts preserved`:''}`,conflicts>0); migrateVaultDialog.close(); await load({quiet:true,force:true}); } catch(error){notify(error.message,true);} finally {app.classList.remove('loading');} };

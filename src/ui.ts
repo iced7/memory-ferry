@@ -8,7 +8,8 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
-import { adapterContext, detectAgents, installAgents, skillSyncTargets, uninstallAgents, type AgentId } from "./adapters.js";
+import { challenge, claudeNotice, matches, type Pending } from "./claude-confirmation.js";
+import { adapterContext, detectAgents, installAgents, selectedAgentIds, skillSyncTargets, uninstallAgents, type AgentId } from "./adapters.js";
 import { migrateVault } from "./migration.js";
 import { StateStore } from "./state.js";
 import { inspectSkills, listSkills, syncSkills } from "./skills.js";
@@ -169,18 +170,18 @@ async function dashboardStatus(options: Required<Pick<UiOptions, "state" | "cliP
   return { version: VERSION, vault, vaults, vaultPath: vaultPath || null, vaultError, agents, skillCompatibility, autoManage: localState.autoManage !== false, statePath: options.state.file, platform: options.platform };
 }
 
-async function connectedAgentIds(vaultPath: string, options: Required<Pick<UiOptions, "cliPath" | "homeDir" | "env" | "platform">>): Promise<AgentId[]> {
+async function agentsToRedirect(vaultPath: string, options: Required<Pick<UiOptions, "cliPath" | "homeDir" | "env" | "platform">>): Promise<AgentId[]> {
   const context = adapterContext(vaultPath, options.cliPath, { homeDir: options.homeDir, env: options.env, platform: options.platform });
-  return (await detectAgents(context)).filter((agent) => agent.connected).map((agent) => agent.id as AgentId);
+  return (await detectAgents(context)).filter((agent) => agent.connected && (agent.id !== "claude" || !agent.launchCurrent)).map((agent) => agent.id as AgentId);
 }
 
-async function applyActiveVault(vaultPath: string, ids: AgentId[], options: Required<Pick<UiOptions, "state" | "cliPath" | "homeDir" | "env" | "platform">>): Promise<void> {
+async function applyActiveVault(vaultPath: string, ids: AgentId[], claudeConfirmed: boolean, options: Required<Pick<UiOptions, "state" | "cliPath" | "homeDir" | "env" | "platform">>): Promise<void> {
   await new Vault(vaultPath, options.state).manifest();
   await options.state.setDefaultVault(vaultPath);
   if ((await options.state.load()).autoManage === false) return;
   if (!ids.length) return;
   const context = adapterContext(vaultPath, options.cliPath, { homeDir: options.homeDir, env: options.env, platform: options.platform });
-  await installAgents(context, ids);
+  await installAgents(context, ids, { claudeConfirmed });
   for (const target of skillSyncTargets(context, ids)) await syncSkills(vaultPath, target.destination, { agentIds: target.agentIds, platform: context.platform });
 }
 
@@ -204,6 +205,19 @@ export async function startUiServer(options: UiOptions): Promise<UiHandle> {
   let origin = "";
   let autoSync: NodeJS.Timeout | undefined;
   let closePromise: Promise<void> | undefined;
+  let pending: Pending | undefined;
+
+  function confirmClaude(response: ServerResponse, route: string, vaultPath: string, agents: AgentId[], id: unknown): boolean {
+    const scope = JSON.stringify([route, vaultPath, agents]);
+    if (matches(pending, scope, id)) {
+      pending = undefined;
+      return true;
+    }
+    pending = challenge(scope);
+    json(response, 428, { code: "CLAUDE_CONFIRMATION_REQUIRED", notice: claudeNotice, vaultPath, agents,
+      confirmationId: pending.confirmationId, expiresAt: pending.expiresAt });
+    return false;
+  }
 
   const server = createServer(async (request, response) => {
     try {
@@ -275,24 +289,24 @@ export async function startUiServer(options: UiOptions): Promise<UiHandle> {
         catch (error) { json(response, 200, { path: null, cancelled: true, detail: error instanceof Error ? error.message : String(error) }); }
         return;
       }
-      if (request.method === "POST" && requestUrl.pathname === "/api/vault/connect") {
+      if (request.method === "POST" && ["/api/vault/connect", "/api/vault/switch"].includes(requestUrl.pathname)) {
         const input = await body(request);
         if (typeof input.path !== "string" || !input.path.trim()) throw new Error("Vault path is required.");
         const selected = expandPath(input.path.trim(), homeDir);
-        const previous = (await state.load()).defaultVault || selected;
-        const ids = await connectedAgentIds(previous, shared);
+        const connecting = requestUrl.pathname === "/api/vault/connect";
         const hasManifest = await pathExists(path.join(selected, MANIFEST_FILE)) || await pathExists(path.join(selected, LEGACY_MANIFEST_FILE));
-        if (hasManifest) {
+        if (!hasManifest && (!connecting || input.create !== true)) throw new Error("This folder is not a Memory Ferry Vault. Enable ‘create’ to initialize it.");
+        const ids = (await state.load()).autoManage === false ? [] : await agentsToRedirect(selected, shared);
+        const needsConfirmation = ids.includes("claude");
+        if (needsConfirmation && !confirmClaude(response, requestUrl.pathname, selected, ids, input.claudeConfirmation)) return;
+        if (connecting && hasManifest) {
           const vault = new Vault(selected, state);
           if (input.encrypted === true && !(await vault.manifest()).encryption) throw new Error('Existing Vault is plaintext. Create an empty encrypted Vault and migrate into it.');
           if (typeof input.keyFile === 'string' && input.keyFile.trim()) await vault.unlock(expandPath(input.keyFile.trim(), homeDir));
-          await applyActiveVault(selected, ids, shared);
-        } else if (input.create === true) {
+        } else if (!hasManifest) {
           await Vault.init(selected, typeof input.name === "string" && input.name.trim() ? input.name.trim() : path.basename(selected), state, {}, { encrypted: input.encrypted === true, keyFile: typeof input.keyFile === 'string' && input.keyFile.trim() ? expandPath(input.keyFile.trim(), homeDir) : undefined });
-          await applyActiveVault(selected, ids, shared);
-        } else {
-          throw new Error("This folder is not a Memory Ferry Vault. Enable ‘create’ to initialize it.");
         }
+        await applyActiveVault(selected, ids, needsConfirmation, shared);
         json(response, 200, { ok: true, path: selected }); return;
       }
       if (request.method === 'POST' && ['/api/vault/unlock', '/api/vault/lock'].includes(requestUrl.pathname)) {
@@ -303,14 +317,6 @@ export async function startUiServer(options: UiOptions): Promise<UiHandle> {
         if (requestUrl.pathname.endsWith('/unlock')) await vault.unlock(expandPath(z.string().min(1).max(4000).parse(input.keyFile), homeDir));
         else await vault.lock();
         json(response, 200, { ok: true }); return;
-      }
-      if (request.method === "POST" && requestUrl.pathname === "/api/vault/switch") {
-        const input = await body(request);
-        if (typeof input.path !== "string" || !input.path.trim()) throw new Error("Vault path is required.");
-        const selected = expandPath(input.path.trim(), homeDir);
-        const previous = (await state.load()).defaultVault || selected;
-        await applyActiveVault(selected, await connectedAgentIds(previous, shared), shared);
-        json(response, 200, { ok: true, path: selected }); return;
       }
       if (request.method === "POST" && requestUrl.pathname === "/api/vault/remove") {
         const input = await body(request);
@@ -340,7 +346,10 @@ export async function startUiServer(options: UiOptions): Promise<UiHandle> {
         const vaultPath = await state.resolveVault();
         const context = adapterContext(vaultPath, options.cliPath, { homeDir, env, platform });
         if (agentMatch[2] === "connect") {
-          const installed = await installAgents(context, [id]);
+          const agents = selectedAgentIds([id]);
+          const needsConfirmation = agents.includes("claude");
+          if (needsConfirmation && !confirmClaude(response, requestUrl.pathname, vaultPath, agents, (await body(request)).claudeConfirmation)) return;
+          const installed = await installAgents(context, agents, { claudeConfirmed: needsConfirmation });
           const skills = [];
           for (const target of skillSyncTargets(context, [id])) skills.push(...await syncSkills(vaultPath, target.destination, { agentIds: target.agentIds, platform: context.platform }));
           json(response, 200, { ok: true, installed, skills });

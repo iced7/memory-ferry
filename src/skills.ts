@@ -4,6 +4,7 @@ import path from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
 import { pathExists } from "./utils.js";
+import { claudeAgentInstructions } from "./claude-confirmation.js";
 import { CLI_NAME, LEGACY_MEMORY_SKILL_NAME, MEMORY_SKILL_NAME } from "./brand.js";
 
 export { MEMORY_SKILL_NAME } from "./brand.js";
@@ -116,6 +117,10 @@ Use the Memory Ferry MCP tools when they are available.
 - If the user asks to forget something, use \`memory_forget\`. It hides the current memory but retains history (plaintext unless this Vault uses optional memory encryption); do not describe this as secure erasure.
 - Use \`memory_restore\` to recover a historical version and \`memory_duplicates\` to inspect likely duplicates without deleting them.
 - If a response contains a Vault warning, report the incomplete result and inspect \`vault_status\` before changing existing memories.
+
+## Connecting Claude Code
+
+${claudeAgentInstructions}
 
 ## CLI fallback
 

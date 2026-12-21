@@ -56,6 +56,8 @@ memory-ferry recall "answer style"
 memory-ferry ui
 ```
 
+**Connecting Claude Code** requires a second confirmation, including with `all`. The dashboard shows a bilingual notice and the target Vault. An agent can show the same notice and wait for your reply in chat. You can connect regardless of whether you share the project’s views. See the [connection guide](docs/User-Guide.md#5-connect-agents).
+
 Install from the public [npm registry](https://www.npmjs.com/package/memory-ferry); no npm login is required to install or update. Run the same command on each device to upgrade, including devices previously installed from a tarball:
 
 ```bash

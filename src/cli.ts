@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { createInterface } from "node:readline/promises";
+import { claudeAgentInstructions, claudeNotice, cliConfirmation } from "./claude-confirmation.js";
 import path from "node:path";
 import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -6,7 +8,7 @@ import type { MemoryKind, ScopeType } from "./types.js";
 import { StateStore } from "./state.js";
 import { Vault } from "./vault.js";
 import { inspectSkills, listSkills, syncSkills } from "./skills.js";
-import { adapterContext, detectAgents, installAgents, skillSyncTargets, uninstallAgents } from "./adapters.js";
+import { adapterContext, detectAgents, installAgents, selectedAgentIds, skillSyncTargets, uninstallAgents } from "./adapters.js";
 import { runMcp } from "./mcp.js";
 import { runUi } from "./ui.js";
 import { migrateVault } from "./migration.js";
@@ -29,6 +31,7 @@ const COMMANDS = `  ${CLI_NAME} init <folder> [--name <name>] [--encrypt] [--key
   ${CLI_NAME} context <query> [--limit <n>] [--project <id>] [--all-scopes] [--no-semantic]
   ${CLI_NAME} skills list|inspect|sync [all|agent ...]
   ${CLI_NAME} agents detect|install|uninstall [all|agent ...]
+  ${CLI_NAME} agents install claude --json [--confirm-claude <confirmationId>]
   ${CLI_NAME} ui [--port <n>] [--no-open]
   ${CLI_NAME} mcp`;
 
@@ -206,7 +209,36 @@ export async function main(argv = process.argv.slice(2)): Promise<void> {
     if (subcommand === "detect") { print(await detectAgents(context), wantsJson); return; }
     const ids = rest.length ? rest : ["all"];
     if (subcommand === "install") {
-      const installed = await installAgents(context, ids);
+      const agents = selectedAgentIds(ids);
+      const needsConfirmation = agents.includes("claude");
+      if (needsConfirmation) {
+        const vaultPath = vault.root;
+        const id = flag(parsed, "confirm-claude");
+        const summary = [claudeNotice.zh, claudeNotice.en, vaultPath, agents.join(", ")].join("\n\n");
+        if (!wantsJson && !id && process.stdin.isTTY && process.stdout.isTTY) {
+          const terminal = createInterface({ input: process.stdin, output: process.stdout });
+          try {
+            const answer = await terminal.question(summary + "\n\n确认接入？ Connect? [y/N] ");
+            if (!/^(y|yes|是|确认)$/i.test(answer.trim())) {
+              console.log("已取消 / Cancelled");
+              process.exitCode = 2;
+              return;
+            }
+          } finally { terminal.close(); }
+        } else {
+          const scope = JSON.stringify([vaultPath, agents, context.homeDir, context.launch]);
+          const pending = await cliConfirmation(state.home, scope, id);
+          if (pending) {
+            const { confirmationId, expiresAt } = pending;
+            if (wantsJson) print({ code: "CLAUDE_CONFIRMATION_REQUIRED", notice: claudeNotice, vaultPath, agents,
+              confirmationId, expiresAt, instructions: claudeAgentInstructions }, true);
+            else console.error([summary, claudeAgentInstructions, confirmationId].join("\n\n"));
+            process.exitCode = 2;
+            return;
+          }
+        }
+      }
+      const installed = await installAgents(context, agents, { claudeConfirmed: needsConfirmation });
       const skills = [];
       for (const target of skillSyncTargets(context, ids)) skills.push(...await syncSkills(vault.root, target.destination, { agentIds: target.agentIds, platform: context.platform }));
       print({ installed, skills }, wantsJson); return;

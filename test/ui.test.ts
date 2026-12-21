@@ -153,3 +153,48 @@ test('memory manager enforces revision and Vault identity, supports history and 
   assert.equal((await api('/api/memories',{...identity,content:''})).status,400);
   assert.equal((await api('/api/memories',{...identity,content:'x'.repeat(64_001)})).status,400);
 });
+
+test("Claude connection and Vault redirection require separate, single-use confirmations", async t => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "mf-ui-confirm-"));
+  const homeDir = path.join(root, "home");
+  const state = new StateStore(path.join(root, "state"));
+  const other = await Vault.init(path.join(root, "other"), "Other", state, unavailableEmbedding);
+  const vault = await Vault.init(path.join(root, "vault"), "Primary", state, unavailableEmbedding);
+  const handle = await startUiServer({ state, homeDir, cliPath: path.join(root, "cli.js"), env: testEnv({ PATH: "" }), port: 0, open: false });
+  t.after(() => handle.close());
+  const config = path.join(homeDir, ".claude.json");
+  async function post(route: string, data = {}, expected = 428) {
+    const res = await fetch(handle.url + route, { method: "POST", headers: { "x-memory-ferry-token": handle.token },
+      body: JSON.stringify(data) });
+    const value = await res.json() as Record<string, any>;
+    assert.equal(res.status, expected, JSON.stringify(value));
+    if (expected === 428) assert.equal(value.code, "CLAUDE_CONFIRMATION_REQUIRED");
+    return value;
+  }
+  const connect = "/api/agents/claude/connect";
+  const redirect = "/api/vault/switch";
+  const all = await post("/api/agents/all/connect");
+  const request = await post(connect, { claudeConfirmation: all.confirmationId });
+  assert.equal(request.vaultPath, vault.root);
+  assert.match(request.notice.zh, /无需认同/);
+  assert.match(request.notice.en, /choice of tools/);
+  await assert.rejects(readFile(config), { code: "ENOENT" });
+  const reply = { claudeConfirmation: request.confirmationId };
+  await post(connect, reply, 200);
+  await post(connect, reply);
+  const original = await readFile(config, "utf8");
+  assert.ok(JSON.parse(original).mcpServers["memory-ferry"].args.includes(vault.root));
+  await post(redirect, { path: vault.root }, 200);
+  const unused = path.join(root, "unused");
+  const creation = await post("/api/vault/connect", { path: unused, create: true });
+  await assert.rejects(readFile(path.join(unused, "memory-ferry.json")), { code: "ENOENT" });
+  const next = await post(redirect, { path: other.root, claudeConfirmation: creation.confirmationId });
+  assert.equal(next.vaultPath, other.root);
+  assert.equal(await state.resolveVault(), vault.root);
+  assert.equal(await readFile(config, "utf8"), original);
+  await post(redirect, { path: other.root, claudeConfirmation: next.confirmationId }, 200);
+  assert.ok(JSON.parse(await readFile(config, "utf8")).mcpServers["memory-ferry"].args.includes(other.root));
+  await state.setAutoManage(false);
+  await post(redirect, { path: vault.root }, 200);
+  await post("/api/agents/claude/disconnect", {}, 200);
+});

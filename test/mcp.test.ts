@@ -18,6 +18,7 @@ test("exposes working remember and recall tools over MCP", async () => {
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
   await server.connect(serverTransport);
   await client.connect(clientTransport);
+  assert.match(client.getInstructions() || "", /CLAUDE_CONFIRMATION_REQUIRED.*both notices.*explicit user confirmation/);
   const tools = await client.listTools();
   assert.ok(tools.tools.some((tool) => tool.name === "memory_remember"));
   assert.ok(tools.tools.some((tool) => tool.name === "memory_recall"));

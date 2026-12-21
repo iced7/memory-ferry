@@ -66,6 +66,16 @@ memory-ferry agents install codex claude cursor
 memory-ferry agents install all
 ```
 
+### Claude Code confirmation
+
+Memory Ferry opposes Anthropic’s restrictions on using Claude for LLM pretraining research. You are free to choose your tools. Approval lets Claude Code read and write memories in the selected Vault via MCP and sync compatible Skills. You need not agree with the project’s position.
+
+- In the dashboard, select **Connect** on the Claude Code card. Check the Vault path in the bilingual dialog and choose **Confirm connection** or **Cancel**. With automatic management on, switching Vaults also asks before redirecting Claude. Cancel leaves the active Vault and configuration unchanged.
+- In a terminal, run `memory-ferry agents install claude` and answer the prompt. Enter alone cancels. An omitted agent list or `all` includes Claude, so the whole batch waits. List only the other agents to continue without Claude.
+- In chat, ask your agent to connect Claude Code. An agent with CLI access runs `memory-ferry agents install claude --json`, displays both notices and the target from `CLAUDE_CONFIRMATION_REQUIRED` (exit 2), then waits for an explicit reply. After approval it repeats the same command with `--confirm-claude <confirmationId>`. The latest request expires after ten minutes and can be used once for that Vault path and agent selection. The user does not have to copy anything. The agent is responsible for checking the reply.
+
+Routine memory access, Skill sync and disconnecting do not require this confirmation.
+
 Restart the agent or begin a new session afterward. Disconnecting only removes Memory Ferry-managed MCP configuration; it does not delete the Vault or memories:
 
 ```bash

@@ -391,7 +391,7 @@ export function adapterContext(vaultPath: string, cliPath: string, options: Adap
   };
 }
 
-export function getAdapters(ids?: string[]): Adapter[] {
+function getAdapters(ids?: string[]): Adapter[] {
   if (!ids?.length || ids.includes("all")) return adapters;
   const selected = adapters.filter((adapter) => ids.includes(adapter.id));
   const unknown = ids.filter((id) => !selected.some((adapter) => adapter.id === id));
@@ -416,8 +416,16 @@ export async function detectAgents(context: AdapterContext) {
   }));
 }
 
-export async function installAgents(context: AdapterContext, ids?: string[]): Promise<InstallResult[]> {
-  return Promise.all(getAdapters(ids).map((adapter) => adapter.install(context)));
+export function selectedAgentIds(ids?: string[]): AgentId[] {
+  return getAdapters(ids).map(adapter => adapter.id);
+}
+
+export async function installAgents(context: AdapterContext, ids?: string[], options: { claudeConfirmed?: boolean } = {}): Promise<InstallResult[]> {
+  const selected = getAdapters(ids);
+  if (selected.some(adapter => adapter.id === "claude") && options.claudeConfirmed !== true) {
+    throw new Error("Claude Code requires confirmation before connecting.");
+  }
+  return Promise.all(selected.map((adapter) => adapter.install(context)));
 }
 
 export async function uninstallAgents(context: AdapterContext, ids?: string[]): Promise<InstallResult[]> {

@@ -3,6 +3,7 @@
 ## 2.0.0 - Unreleased
 
 - **License change.** Starting with this proposed release, Memory Ferry uses [MITNC-1.0](LICENSE), a source-available license with exclusions and redistribution conditions. Review it before upgrading. Version 1.1.0 remains available under MIT. Earlier grants and third-party terms are preserved in their respective notices.
+- Ask for bilingual confirmation before connecting Claude Code from the dashboard or CLI, including bulk installs and automatic redirects to a different Vault. Agents can request confirmation in chat and resume with a single-use ID.
 - Update npm and MiniMax plugin license metadata. Include [historical MIT notices](LICENSE-MIT-HISTORY) in npm and Windows distributions. Vault formats and agent support are unchanged.
 - Serialize reads and updates to the same embedding index in one process so continuous reads cannot block Windows file replacement.
 - Refresh the locked versions of `cross-spawn` and `@hono/node-server` to resolve production audit findings. Update the Windows packaging toolchain and semver in the development lockfile.
