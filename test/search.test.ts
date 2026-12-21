@@ -8,6 +8,7 @@ import {
   loadEmbeddingIndex,
   planEmbeddingRefresh,
   sweepEmbeddingRefresh,
+  upsertEmbedding,
   type Embedder,
   type EmbeddingIndex,
   writeEmbeddingIndex,
@@ -437,4 +438,22 @@ test('deduplicates concurrent refresh sweeps for the same local index', async ()
   assert.equal(embeddingCalls, 2)
   assert.deepEqual(firstResult.index, secondResult.index)
   assert.equal(Object.keys((await loadEmbeddingIndex(file, MODEL)).vectors).length, 2)
+})
+
+test('index reads observe earlier queued changes and a failed write does not stall later work', async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'memory-ferry-index-order-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const file = path.join(root, 'index.json')
+  const snapshot = { model: MODEL, vectors: { first: { v: [1, 0], updatedAt: 'one' } } }
+  const initial = writeEmbeddingIndex(file, snapshot)
+  const before = loadEmbeddingIndex(file, MODEL)
+  const failed = assert.rejects(writeEmbeddingIndex(file, snapshot, {
+    encode() { throw new Error('synthetic encode failure') },
+    decode(value) { return value },
+  }), /synthetic encode failure/)
+  const update = upsertEmbedding(file, MODEL, 'second', [0, 1], 'two')
+  const after = loadEmbeddingIndex(file, MODEL)
+  await Promise.all([initial, failed, update])
+  assert.deepEqual(await before, snapshot)
+  assert.deepEqual((await after).vectors, { ...snapshot.vectors, second: { v: [0, 1], updatedAt: 'two' } })
 })

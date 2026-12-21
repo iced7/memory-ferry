@@ -40,7 +40,7 @@ export interface EmbeddingSweepResult {
 
 const DEFAULT_MODEL = 'nomic-embed-text'
 const DEFAULT_HOST = 'http://127.0.0.1:11434'
-const indexMutations = new Map<string, Promise<void>>()
+const indexOperations = new Map<string, Promise<unknown>>()
 const embeddingSweeps = new Map<string, Promise<EmbeddingSweepResult>>()
 
 function hostFor(env: NodeJS.ProcessEnv): string {
@@ -124,7 +124,25 @@ export function emptyEmbeddingIndex(model: string): EmbeddingIndex {
   return { model, vectors: {} }
 }
 
-export async function loadEmbeddingIndex(file: string, fallbackModel: string, codec?: JsonCodec): Promise<EmbeddingIndex> {
+// Readers can keep a Windows handle open across an atomic replacement.
+// Queue operations on the same local index, including the entire read/modify/write.
+async function withIndex<T>(file: string, action: () => Promise<T>): Promise<T> {
+  const key = path.resolve(file)
+  const previous = indexOperations.get(key) ?? Promise.resolve()
+  const next = previous.then(action, action)
+  indexOperations.set(key, next)
+  try {
+    return await next
+  } finally {
+    if (indexOperations.get(key) === next) indexOperations.delete(key)
+  }
+}
+
+export function loadEmbeddingIndex(file: string, fallbackModel: string, codec?: JsonCodec): Promise<EmbeddingIndex> {
+  return withIndex(file, () => readIndex(file, fallbackModel, codec))
+}
+
+async function readIndex(file: string, fallbackModel: string, codec?: JsonCodec): Promise<EmbeddingIndex> {
   try {
     const value = await readProtectedJson<EmbeddingIndex>(file, codec, 'embedding-index')
     if (!value || typeof value.model !== 'string' || !value.vectors || Array.isArray(value.vectors) || typeof value.vectors !== 'object') {
@@ -142,7 +160,7 @@ export async function loadEmbeddingIndex(file: string, fallbackModel: string, co
 }
 
 export async function writeEmbeddingIndex(file: string, index: EmbeddingIndex, codec?: JsonCodec): Promise<void> {
-  await writeProtectedJson(file, index, codec, 'embedding-index')
+  await withIndex(file, () => writeProtectedJson(file, index, codec, 'embedding-index'))
 }
 
 async function mutateEmbeddingIndex(
@@ -151,22 +169,13 @@ async function mutateEmbeddingIndex(
   mutate: (index: EmbeddingIndex) => void,
   codec?: JsonCodec,
 ): Promise<EmbeddingIndex> {
-  const previous = indexMutations.get(file) || Promise.resolve()
-  let updated: EmbeddingIndex | undefined
-  const next = previous.catch(() => undefined).then(async () => {
-    let index = await loadEmbeddingIndex(file, model, codec)
+  return withIndex(file, async () => {
+    let index = await readIndex(file, model, codec)
     if (index.model !== model) index = emptyEmbeddingIndex(model)
     mutate(index)
-    await writeEmbeddingIndex(file, index, codec)
-    updated = index
+    await writeProtectedJson(file, index, codec, 'embedding-index')
+    return index
   })
-  indexMutations.set(file, next)
-  try {
-    await next
-  } finally {
-    if (indexMutations.get(file) === next) indexMutations.delete(file)
-  }
-  return updated!
 }
 
 export async function upsertEmbedding(
